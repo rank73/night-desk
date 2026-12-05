@@ -27,8 +27,6 @@
     hasHunted: false,
     offset: 0,
     hasMore: false,
-    snipeItem: null,
-    tab: 'hunt',
   };
 
   const els = {};
@@ -459,7 +457,6 @@
             '<button type="button" data-pin="' + escapeHtml(item.item_id) + '" aria-pressed="' + (pinned ? 'true' : 'false') + '">' +
               (pinned ? 'Pinned' : 'Pin') +
             '</button>' +
-            '<button type="button" data-snipe="' + escapeHtml(item.item_id) + '">Snipe</button>' +
           '</div>' +
         '</div>' +
       '</article>'
@@ -805,106 +802,6 @@
     await loadWatchlist();
   }
 
-  function showTab(name) {
-    state.tab = name === 'sniper' ? 'sniper' : 'hunt';
-    const hunt = state.tab === 'hunt';
-    document.body.classList.toggle('is-sniper', !hunt);
-    if (els.huntDesk) els.huntDesk.hidden = !hunt;
-    if (els.sniperDesk) els.sniperDesk.hidden = hunt;
-    document.querySelectorAll('.tab').forEach(function (tab) {
-      tab.setAttribute('aria-selected', tab.getAttribute('data-tab') === state.tab ? 'true' : 'false');
-    });
-    if (state.tab === 'sniper') {
-      if (location.hash !== '#sniper') location.hash = 'sniper';
-      loadSniperFrame(true);
-    } else if (location.hash === '#sniper') {
-      history.replaceState(null, '', location.pathname);
-    }
-  }
-
-  async function loadSniperFrame(force) {
-    if (!els.sniperFrame || !els.sniperOffline) return;
-    const frameUrl = '/snipe-ui/';
-    try {
-      const data = await api('/api/sniper/status');
-      const up = Boolean(data && data.up);
-      if (els.sniperOpen && data && data.url) {
-        els.sniperOpen.href = String(data.url).replace(/\/$/, '') + '/';
-      }
-      if (up) {
-        els.sniperOffline.hidden = true;
-        els.sniperFrame.hidden = false;
-        if (force || els.sniperFrame.getAttribute('src') !== frameUrl) {
-          els.sniperFrame.src = frameUrl;
-        }
-      } else {
-        els.sniperFrame.hidden = true;
-        els.sniperOffline.hidden = false;
-      }
-    } catch (err) {
-      els.sniperFrame.hidden = true;
-      els.sniperOffline.hidden = false;
-    }
-  }
-
-  function openSnipe(item) {
-    state.snipeItem = item;
-    if (!els.snipeModal) return;
-    if (els.snipeTitle) els.snipeTitle.textContent = item.title || 'Listing';
-    const price = formatGbp(item.current_price);
-    const end = formatUkEnd(item.end_time_uk || item.end_time_utc || '');
-    if (els.snipeMeta) els.snipeMeta.textContent = price + ' · ' + (item.bid_count || 0) + ' bids · ' + end;
-    if (els.snipeMax) {
-      const value = item.current_price && item.current_price.value;
-      els.snipeMax.value = (typeof value === 'number' && isFinite(value)) ? String(value) : '';
-    }
-    if (els.snipeLead) els.snipeLead.value = '5';
-    if (els.snipeConfirm) els.snipeConfirm.checked = false;
-    if (els.snipeError) {
-      els.snipeError.hidden = true;
-      els.snipeError.textContent = '';
-    }
-    const dry = document.querySelector('input[name="snipe_mode"][value="dry_run"]');
-    if (dry) dry.checked = true;
-    els.snipeModal.showModal();
-    if (els.snipeMax) els.snipeMax.focus();
-  }
-
-  async function sendSnipe() {
-    const item = state.snipeItem;
-    if (!item) return;
-    if (els.snipeError) {
-      els.snipeError.hidden = true;
-      els.snipeError.textContent = '';
-    }
-    if (els.snipeSend) els.snipeSend.disabled = true;
-    const modeEl = document.querySelector('input[name="snipe_mode"]:checked');
-    try {
-      await api('/api/sniper/snipe', {
-        method: 'POST',
-        body: JSON.stringify({
-          item_number: item.legacy_id || item.url || '',
-          url: item.url || '',
-          max_amount: els.snipeMax ? els.snipeMax.value.trim() : '',
-          currency: 'GBP',
-          lead_seconds: els.snipeLead ? Number(els.snipeLead.value) : 5,
-          mode: modeEl ? modeEl.value : 'dry_run',
-          confirm_spending_limit: Boolean(els.snipeConfirm && els.snipeConfirm.checked),
-        }),
-      });
-      if (els.snipeModal) els.snipeModal.close();
-      showTab('sniper');
-      loadSniperFrame(true);
-    } catch (err) {
-      if (els.snipeError) {
-        els.snipeError.hidden = false;
-        els.snipeError.textContent = err.message || String(err);
-      }
-    } finally {
-      if (els.snipeSend) els.snipeSend.disabled = false;
-    }
-  }
-
   function setAutoRefresh(on) {
     if (refreshTimer) {
       clearInterval(refreshTimer);
@@ -1029,13 +926,6 @@
     });
 
     els.results.addEventListener('click', function (event) {
-      const snipeBtn = event.target.closest('[data-snipe]');
-      if (snipeBtn) {
-        const snipeId = snipeBtn.getAttribute('data-snipe');
-        const snipeItem = state.items.find(function (entry) { return entry.item_id === snipeId; });
-        if (snipeItem) openSnipe(snipeItem);
-        return;
-      }
       const btn = event.target.closest('[data-pin]');
       if (!btn) return;
       const id = btn.getAttribute('data-pin');
@@ -1050,24 +940,6 @@
         btn.disabled = false;
       });
     });
-
-    document.querySelectorAll('.tab').forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        showTab(tab.getAttribute('data-tab') || 'hunt');
-      });
-    });
-
-    if (els.snipeCancel) {
-      els.snipeCancel.addEventListener('click', function () {
-        if (els.snipeModal) els.snipeModal.close();
-      });
-    }
-    if (els.snipeForm) {
-      els.snipeForm.addEventListener('submit', function (event) {
-        event.preventDefault();
-        sendSnipe();
-      });
-    }
 
     els.watchItems.addEventListener('click', function (event) {
       const btn = event.target.closest('[data-unpin]');
@@ -1117,20 +989,6 @@
     els.moreBtn = $('more-btn');
     els.moreMeta = $('more-meta');
     els.huntDesk = $('hunt-desk');
-    els.sniperDesk = $('sniper-desk');
-    els.sniperFrame = $('sniper-frame');
-    els.sniperOffline = $('sniper-offline');
-    els.sniperOpen = $('sniper-open');
-    els.snipeModal = $('snipe-modal');
-    els.snipeForm = $('snipe-form');
-    els.snipeTitle = $('snipe-title');
-    els.snipeMeta = $('snipe-meta');
-    els.snipeMax = $('snipe-max');
-    els.snipeLead = $('snipe-lead');
-    els.snipeConfirm = $('snipe-confirm');
-    els.snipeError = $('snipe-error');
-    els.snipeCancel = $('snipe-cancel');
-    els.snipeSend = $('snipe-send');
   }
 
   function init() {
@@ -1143,7 +1001,6 @@
       tickClock();
       updateCountdowns();
     }, 1000);
-    if (location.hash === '#sniper') showTab('sniper');
     Promise.all([loadStatus(), loadCategories(), loadWatchlist()]).then(function () {
       if (!state.selectedCategoryId) {
         const games = findCategory(state.categories, '1249');

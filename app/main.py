@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-import os
 import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
-
-import httpx
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -28,18 +25,15 @@ from app.models import (
     SourceMode,
     StatusResponse,
     WatchlistBody,
-    SendSnipeBody,
     normalize_keyword,
 )
 from app.signals import apply_signals
-from app.sniper_proxy import mount_sniper_proxy
 from app import watchlist as watchlist_store
 
 APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
 LONDON = ZoneInfo("Europe/London")
 _HUNT_TTL = 90.0
-_SNIPER_URL = os.getenv("SNIPER_URL", "http://127.0.0.1:8765").rstrip("/")
 _EBAY_PAGE_MAX = 200
 _hunt_lock = threading.Lock()
 _hunt_cache: dict[str, Any] = {
@@ -332,83 +326,8 @@ def api_watchlist_delete(item_id: str) -> dict:
     return {"ok": True}
 
 
-def _sniper_url() -> str:
-    return os.getenv("SNIPER_URL", "http://127.0.0.1:8765").rstrip("/")
-
-
-def _sniper_tls_kwargs(url: str) -> dict[str, Any]:
-    return {"verify": False} if url.startswith("https://") else {}
-
-
-@app.get("/api/sniper/status")
-def api_sniper_status() -> dict:
-    url = _sniper_url()
-    try:
-        response = httpx.get(
-            f"{url}/api/health", timeout=2.0, **_sniper_tls_kwargs(url)
-        )
-        body: Any
-        try:
-            body = response.json()
-        except ValueError:
-            body = response.text[:200]
-        return {"up": response.status_code == 200, "url": url, "detail": body}
-    except httpx.HTTPError as exc:
-        return {"up": False, "url": url, "detail": str(exc)}
-
-
-@app.post("/api/sniper/snipe")
-def api_sniper_snipe(body: SendSnipeBody) -> dict:
-    if not body.confirm_spending_limit:
-        raise HTTPException(
-            status_code=400,
-            detail="Confirm that the maximum bid is a spending limit.",
-        )
-    item = (body.item_number or body.url or "").strip()
-    if not item:
-        raise HTTPException(status_code=400, detail="item_number or url is required")
-    url = _sniper_url()
-    payload = {
-        "item_number": item,
-        "max_amount": body.max_amount,
-        "currency": body.currency or "GBP",
-        "lead_seconds": body.lead_seconds,
-        "mode": body.mode,
-        "confirm_spending_limit": True,
-    }
-    try:
-        response = httpx.post(
-            f"{url}/api/snipes",
-            json=payload,
-            headers={
-                "Origin": url,
-                "Referer": url + "/",
-                "Content-Type": "application/json",
-            },
-            timeout=20.0,
-            **_sniper_tls_kwargs(url),
-        )
-    except httpx.HTTPError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail=f"Sniper is not running at {url} ({exc}). Start it with: python -m ebay_sniper",
-        ) from exc
-    try:
-        data = response.json()
-    except ValueError:
-        data = {"detail": response.text[:400]}
-    if response.status_code >= 400:
-        detail = data.get("message") or data.get("detail") or data
-        raise HTTPException(status_code=response.status_code, detail=detail)
-    return data
-
-
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
-
-
-mount_sniper_proxy(app)
-
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

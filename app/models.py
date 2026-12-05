@@ -129,13 +129,3 @@ class WatchlistBody(BaseModel):
     title: str
     url: str
     notes: str = ""
-
-
-class SendSnipeBody(BaseModel):
-    item_number: str = ""
-    url: str = ""
-    max_amount: str
-    currency: str = "GBP"
-    lead_seconds: int = 5
-    mode: Literal["dry_run", "live"] = "dry_run"
-    confirm_spending_limit: bool = False

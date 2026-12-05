@@ -33,10 +33,6 @@
     </div>
 
     <div class="mast-aside">
-      <nav class="tabs" role="tablist" aria-label="Night Desk views">
-        <button type="button" class="tab" role="tab" id="tab-hunt" data-tab="hunt" aria-selected="true">Hunt</button>
-        <button type="button" class="tab" role="tab" id="tab-sniper" data-tab="sniper" aria-selected="false">Sniper</button>
-      </nav>
       <p id="status-pill" class="pill pill-idle" role="status">…</p>
       <a class="pill pill-watch" href="#watchlist" id="watch-count">Watch · 0</a>
     </div>
@@ -152,49 +148,6 @@
       </aside>
   </div>
 
-  <section class="sniper-desk" id="sniper-desk" hidden>
-    <div class="sniper-bar">
-      <span>Auction sniper</span>
-      <a id="sniper-open" href="http://127.0.0.1:8765/" target="_blank" rel="noopener">Open in new tab</a>
-    </div>
-    <iframe id="sniper-frame" title="Auction sniper" src="/snipe-ui/"></iframe>
-    <div id="sniper-offline" class="empty sniper-offline" hidden>
-      <h2>Sniper is not running</h2>
-      <p>Start it on this machine, then reopen the Sniper tab.</p>
-      <pre>cd ~/ebay-sniper
-python -m ebay_sniper</pre>
-    </div>
-  </section>
-
-  <dialog id="snipe-modal" class="snipe-modal">
-    <form id="snipe-form" method="dialog">
-      <h2>Send to sniper</h2>
-      <p id="snipe-title" class="snipe-title"></p>
-      <p id="snipe-meta" class="muted"></p>
-      <label>
-        Max bid (GBP)
-        <input id="snipe-max" name="max_amount" type="text" inputmode="decimal" required placeholder="25.00">
-      </label>
-      <label>
-        Lead (seconds before end)
-        <input id="snipe-lead" name="lead_seconds" type="number" min="2" max="30" value="5">
-      </label>
-      <fieldset>
-        <legend>Mode</legend>
-        <label><input type="radio" name="snipe_mode" value="dry_run" checked> Dry run</label>
-        <label><input type="radio" name="snipe_mode" value="live"> Live</label>
-      </fieldset>
-      <label class="check">
-        <input id="snipe-confirm" type="checkbox" required>
-        I understand this maximum is a spending limit. eBay may bid up to this amount.
-      </label>
-      <p id="snipe-error" class="error" hidden></p>
-      <div class="snipe-actions">
-        <button type="button" id="snipe-cancel" value="cancel">Cancel</button>
-        <button type="submit" id="snipe-send" class="hunt" value="ok">Arm snipe</button>
-      </div>
-    </form>
-  </dialog>
 
   <script src="/static/app.js" defer></script>
 </body>

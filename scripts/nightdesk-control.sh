@@ -1,19 +1,14 @@
 #!/usr/bin/env bash
-# GNOME helper: start sniper then hunter, open Night Desk, or stop both.
+# GNOME helper: start Night Desk, open it in a browser, or stop it.
 set -euo pipefail
 
 HUNTER_DIR="${HUNTER_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
-SNIPER_DIR="${SNIPER_DIR:-$HOME/ebay-sniper}"
 HUNTER_PORT="${PORT:-8787}"
-SNIPER_PORT="${SNIPER_PORT:-8765}"
-# Sniper defaults to TLS (SNIPER_TLS=1). Night Desk must use https to reach it.
-SNIPER_URL="${SNIPER_URL:-https://127.0.0.1:${SNIPER_PORT}}"
 HUNTER_URL="http://127.0.0.1:${HUNTER_PORT}"
 LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/nightdesk"
 ICON="$HUNTER_DIR/app/static/nightdesk-icon.png"
 export DISPLAY="${DISPLAY:-:0}"
 export GDK_BACKEND="${GDK_BACKEND:-x11}"
-export SNIPER_URL
 
 mkdir -p "$LOG_DIR"
 
@@ -27,10 +22,6 @@ die() {
   exit 1
 }
 
-sniper_pids() {
-  pgrep -f '[p]ython -m ebay_sniper' || true
-}
-
 hunter_pids() {
   pgrep -f '[u]vicorn app.main:app' || true
 }
@@ -41,10 +32,8 @@ port_up() {
 
 http_ok() {
   local url="$1"
-  local extra=()
-  [[ "$url" == https://* ]] && extra+=(-k)
   local code
-  code="$(curl -sS --noproxy '*' "${extra[@]}" -o /dev/null -w '%{http_code}' -m 1 "$url" 2>/dev/null || true)"
+  code="$(curl -sS --noproxy '*' -o /dev/null -w '%{http_code}' -m 1 "$url" 2>/dev/null || true)"
   [[ "$code" == "200" ]]
 }
 
@@ -70,26 +59,8 @@ fmt_pids() {
 }
 
 status_text() {
-  local sp hp
-  sp="$(sniper_pids)"
-  hp="$(hunter_pids)"
-  printf "Sniper  :8765  %s\nHunter  :8787  %s\n\nStart both: sniper first, then hunter, then your default browser.\nStop both: pkill sniper and hunter." \
-    "$(fmt_pids "$sp")" "$(fmt_pids "$hp")"
-}
-
-start_sniper() {
-  if http_ok "${SNIPER_URL}/api/health"; then
-    return 0
-  fi
-  if port_up "$SNIPER_PORT"; then
-    die "Port ${SNIPER_PORT} is in use but sniper health failed.\nUse Stop both, then Start both."
-  fi
-  [[ -x "$SNIPER_DIR/.venv/bin/python" ]] || die "Sniper venv missing:\n${SNIPER_DIR}/.venv"
-  (
-    cd "$SNIPER_DIR"
-    nohup .venv/bin/python -m ebay_sniper >>"$LOG_DIR/sniper.log" 2>&1 &
-    echo $! >"$LOG_DIR/sniper.pid"
-  )
+  printf "Night Desk  :%s  %s\n\nStart: launch the desk and open your default browser.\nStop: stop the Night Desk process." \
+    "$HUNTER_PORT" "$(fmt_pids "$(hunter_pids)")"
 }
 
 start_hunter() {
@@ -97,12 +68,12 @@ start_hunter() {
     return 0
   fi
   if port_up "$HUNTER_PORT"; then
-    die "Port ${HUNTER_PORT} is in use but Night Desk is not answering.\nUse Stop both, then Start both."
+    die "Port ${HUNTER_PORT} is in use but Night Desk is not answering.\nUse Stop, then Start."
   fi
-  [[ -x "$HUNTER_DIR/run.sh" ]] || die "Hunter run.sh missing:\n${HUNTER_DIR}/run.sh"
+  [[ -x "$HUNTER_DIR/run.sh" ]] || die "run.sh missing:\n${HUNTER_DIR}/run.sh"
   (
     cd "$HUNTER_DIR"
-    export SNIPER_URL PORT="$HUNTER_PORT"
+    export PORT="$HUNTER_PORT"
     nohup ./run.sh >>"$LOG_DIR/hunter.log" 2>&1 &
     echo $! >"$LOG_DIR/hunter.pid"
   )
@@ -115,30 +86,26 @@ open_browser() {
 }
 
 do_start() {
-  start_sniper
-  wait_url "${SNIPER_URL}/api/health" "Sniper" 48
   start_hunter
-  wait_url "${HUNTER_URL}/" "Night Desk (hunter)" 48
+  wait_url "${HUNTER_URL}/" "Night Desk" 48
   open_browser
   notify "Running. Opened ${HUNTER_URL}"
 }
 
 do_stop() {
   pkill -f 'uvicorn app.main:app' 2>/dev/null || true
-  pkill -f 'python -m ebay_sniper' 2>/dev/null || true
   local i
   for i in $(seq 1 20); do
-    if [[ -z "$(sniper_pids)" && -z "$(hunter_pids)" ]]; then
+    if [[ -z "$(hunter_pids)" ]]; then
       break
     fi
     sleep 0.2
   done
-  if [[ -n "$(sniper_pids)" || -n "$(hunter_pids)" ]]; then
+  if [[ -n "$(hunter_pids)" ]]; then
     pkill -9 -f 'uvicorn app.main:app' 2>/dev/null || true
-    pkill -9 -f 'python -m ebay_sniper' 2>/dev/null || true
   fi
-  rm -f "$LOG_DIR/sniper.pid" "$LOG_DIR/hunter.pid"
-  notify "Sniper and hunter stopped."
+  rm -f "$LOG_DIR/hunter.pid"
+  notify "Night Desk stopped."
 }
 
 ACTION="${1:-}"
@@ -150,13 +117,13 @@ if [[ -z "$ACTION" ]]; then
     --column="Action" \
     --hide-header \
     --width=460 --height=300 \
-    "Start both" \
-    "Stop both" \
+    "Start" \
+    "Stop" \
     2>/dev/null || true)"
 fi
 
 case "$ACTION" in
-  "Start both"|start) do_start ;;
-  "Stop both"|stop)   do_stop ;;
-  *)                  exit 0 ;;
+  "Start"|start) do_start ;;
+  "Stop"|stop)   do_stop ;;
+  *)             exit 0 ;;
 esac

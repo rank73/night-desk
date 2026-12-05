@@ -33,23 +33,6 @@ def test_categories_search_motherboard(client: TestClient) -> None:
     assert "motherboard" in blob
     assert any("131511" == leaf.get("id") for leaf in payload.get("leaves") or []) or "131511" in str(payload)
 
-
-def test_sniper_status_when_down(client: TestClient) -> None:
-    response = client.get("/api/sniper/status")
-    assert response.status_code == 200
-    payload = response.json()
-    assert "up" in payload
-    assert "url" in payload
-
-
-def test_send_snipe_requires_confirmation(client: TestClient) -> None:
-    response = client.post(
-        "/api/sniper/snipe",
-        json={"item_number": "123456789012", "max_amount": "10.00", "confirm_spending_limit": False},
-    )
-    assert response.status_code == 400
-
-
 def test_demo_search_paginates(client: TestClient) -> None:
     first = client.get("/api/search", params={"source": "demo", "q": "*", "hours": 72, "max_bids": 20, "limit": 5, "offset": 0})
     assert first.status_code == 200

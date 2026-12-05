@@ -5,7 +5,7 @@ A local web desk for **ebay.co.uk auctions** that are close to ending with few o
 - **Off-hours endings** — 00:00–07:00 and late-night UK time, when most bidders are asleep
 - **Search-killing typos** — titles like “Nikie”, “Playstatoin”, “Samung” that never show up in a normal search
 
-Those are the lots you can often buy cheap and resell later. This app does **not** bid for you. It is a research board.
+Those are the lots you can often buy cheap and resell later. Night Desk is a **read-only research board**. It searches and displays listings only, and **does not place, schedule or proxy bids**.
 
 ## Features
 
@@ -35,7 +35,7 @@ Open [http://127.0.0.1:8787](http://127.0.0.1:8787) after starting the server:
 
 Demo listings load immediately.
 
-On GNOME, `scripts/nightdesk-control.sh` starts an optional local sniper first, then Night Desk, then your default browser. **Stop both** kills the two processes.
+On GNOME, `scripts/nightdesk-control.sh` starts Night Desk and opens your default browser. **Stop** shuts the desk down.
 
 ## Live ebay.co.uk data
 
@@ -97,9 +97,7 @@ Or `POST /api/categories/refresh` while the desk is running with live keys. Type
 
 ## Legal / fair use
 
-Uses eBay’s public Browse API with your own app credentials. Respect eBay’s API terms and rate limits. No scraping. Night Desk does not place bids.
-
-Optional companion: a local sniper in a sibling `ebay-sniper` directory (official Offer API, dry-run by default, loopback only). Keep credentials and `data/` off git.
+Uses eBay’s public Browse API with your own app credentials. Respect eBay’s API terms and rate limits. No scraping. Night Desk is read-only and does not place bids. To bid on a listing, open it on eBay in another tab and bid there yourself.
 
 ## License
 
