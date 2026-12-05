@@ -9,3 +9,13 @@ __pycache__/
 htmlcov/
 *.log
 *.pid
+
+# secrets / local state
+.env.*
+!.env.example
+*.pem
+*.key
+data/
+.DS_Store
+.idea/
+.vscode/
