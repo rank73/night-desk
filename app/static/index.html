@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#070b14">
+  <meta name="format-detection" content="telephone=no">
+  <title>Night Desk — ebay.co.uk auctions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip" href="#results">Skip to results</a>
+
+  <header class="mast">
+    <div class="brand">
+      <h1 class="wordmark">Night Desk</h1>
+      <p class="tag">ebay.co.uk · auctions</p>
+    </div>
+
+    <div class="clock" aria-live="off">
+      <svg class="clock-mark" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.1"/>
+        <path d="M8 4.6v3.6l2.4 1.4" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="clock-readout">
+        <time id="uk-clock" datetime="">--:--:--</time>
+        <span id="uk-clock-meta" class="clock-meta">Europe/London</span>
+      </div>
+    </div>
+
+    <div class="mast-aside">
+      <nav class="tabs" role="tablist" aria-label="Night Desk views">
+        <button type="button" class="tab" role="tab" id="tab-hunt" data-tab="hunt" aria-selected="true">Hunt</button>
+        <button type="button" class="tab" role="tab" id="tab-sniper" data-tab="sniper" aria-selected="false">Sniper</button>
+      </nav>
+      <p id="status-pill" class="pill pill-idle" role="status">…</p>
+      <a class="pill pill-watch" href="#watchlist" id="watch-count">Watch · 0</a>
+    </div>
+  </header>
+
+  <div class="desk" id="hunt-desk">
+      <aside class="rail" aria-label="Search filters">
+        <form id="hunt-form" autocomplete="off" spellcheck="false">
+          <div class="field">
+            <label for="cat-search">Category <span id="cat-count" class="hours-label"></span></label>
+            <input id="cat-search" type="search" placeholder="Search all ebay.co.uk categories…" inputmode="search" aria-controls="cat-tree">
+          </div>
+
+          <div id="cat-tree" class="tree" role="tree" aria-label="eBay UK categories" aria-multiselectable="false"></div>
+          <p id="cat-selected" class="cat-selected" hidden></p>
+
+          <div class="field">
+            <label for="keyword">Keyword</label>
+            <input id="keyword" name="q" type="search" value="*" placeholder="* = any title" maxlength="200" spellcheck="false" autocomplete="off">
+            <div id="kw-history" class="kw-history" hidden></div>
+          </div>
+
+          <div class="field">
+            <label for="hours">Ending within <span id="hours-label">6 hours</span></label>
+            <input id="hours" name="hours" type="range" min="1" max="72" value="6" step="1">
+          </div>
+
+          <fieldset class="field">
+            <legend>Max bids</legend>
+            <div class="seg" role="radiogroup" aria-label="Maximum bid count">
+              <label class="seg-opt"><input type="radio" name="max_bids" value="0"> <span>0</span></label>
+              <label class="seg-opt"><input type="radio" name="max_bids" value="1" checked> <span>1</span></label>
+              <label class="seg-opt"><input type="radio" name="max_bids" value="2"> <span>2</span></label>
+              <label class="seg-opt"><input type="radio" name="max_bids" value="5"> <span>5</span></label>
+            </div>
+          </fieldset>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="min-price">Min</label>
+              <input id="min-price" name="min_price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="£0">
+            </div>
+            <div class="field">
+              <label for="max-price">Max</label>
+              <input id="max-price" name="max_price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="£ —">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="source">Source</label>
+            <select id="source" name="source">
+              <option value="live" selected>Live ebay.co.uk</option>
+              <option value="auto">Auto (live if keys work)</option>
+              <option value="demo">Demo listings</option>
+            </select>
+          </div>
+
+          <button class="hunt" type="submit" id="hunt-btn">Hunt</button>
+        </form>
+
+        <p id="demo-hint" class="hint" hidden>
+          Running on demo listings. Add <code>EBAY_CLIENT_ID</code> and <code>EBAY_CLIENT_SECRET</code> to <code>.env</code> for live ebay.co.uk.
+        </p>
+      </aside>
+
+    <main class="board">
+      <div class="toolbar" aria-label="Results toolbar">
+        <p id="result-count" class="count" aria-live="polite">Awaiting hunt</p>
+        <div id="chips" class="chips" role="group" aria-label="Highlight filters">
+          <button type="button" class="chip chip-off" data-chip="off_hours" aria-pressed="false">
+            Off-hours <strong id="hl-off">0</strong>
+          </button>
+          <button type="button" class="chip chip-typo" data-chip="typos" aria-pressed="false">
+            Typos <strong id="hl-typo">0</strong>
+          </button>
+          <button type="button" class="chip chip-zero" data-chip="zero_bids" aria-pressed="false">
+            Zero bids <strong id="hl-zero">0</strong>
+          </button>
+          <button type="button" class="chip chip-soon" data-chip="ending_soon" aria-pressed="false">
+            Ending soon <strong id="hl-soon">0</strong>
+          </button>
+        </div>
+        <label class="sort">
+          <span>Sort</span>
+          <select id="sort" name="sort">
+            <option value="bargain">Bargain</option>
+            <option value="ending">Ending</option>
+            <option value="bids">Bids</option>
+            <option value="price">Price</option>
+          </select>
+        </label>
+        <label class="toggle">
+          <input id="auto-refresh" type="checkbox">
+          <span>Auto 60s</span>
+        </label>
+        <span id="spinner" class="spinner" hidden aria-hidden="true"></span>
+      </div>
+
+      <section id="results" class="results" aria-live="polite" aria-busy="false"></section>
+      <div id="more-wrap" class="more-wrap" hidden>
+        <button type="button" id="more-btn">Show next 80</button>
+        <p id="more-meta" class="more-meta"></p>
+      </div>
+    </main>
+
+      <aside class="watch" id="watchlist" aria-label="Watchlist">
+        <header class="watch-head">
+          <h2>Watchlist</h2>
+          <span id="watch-head-count" class="mono-count">0</span>
+        </header>
+        <ul id="watch-items" class="watch-items"></ul>
+        <p id="watch-empty" class="watch-empty">Nothing pinned.</p>
+      </aside>
+  </div>
+
+  <section class="sniper-desk" id="sniper-desk" hidden>
+    <div class="sniper-bar">
+      <span>Auction sniper</span>
+      <a id="sniper-open" href="http://127.0.0.1:8765/" target="_blank" rel="noopener">Open in new tab</a>
+    </div>
+    <iframe id="sniper-frame" title="Auction sniper" src="/snipe-ui/"></iframe>
+    <div id="sniper-offline" class="empty sniper-offline" hidden>
+      <h2>Sniper is not running</h2>
+      <p>Start it on this machine, then reopen the Sniper tab.</p>
+      <pre>cd ~/ebay-sniper
+python -m ebay_sniper</pre>
+    </div>
+  </section>
+
+  <dialog id="snipe-modal" class="snipe-modal">
+    <form id="snipe-form" method="dialog">
+      <h2>Send to sniper</h2>
+      <p id="snipe-title" class="snipe-title"></p>
+      <p id="snipe-meta" class="muted"></p>
+      <label>
+        Max bid (GBP)
+        <input id="snipe-max" name="max_amount" type="text" inputmode="decimal" required placeholder="25.00">
+      </label>
+      <label>
+        Lead (seconds before end)
+        <input id="snipe-lead" name="lead_seconds" type="number" min="2" max="30" value="5">
+      </label>
+      <fieldset>
+        <legend>Mode</legend>
+        <label><input type="radio" name="snipe_mode" value="dry_run" checked> Dry run</label>
+        <label><input type="radio" name="snipe_mode" value="live"> Live</label>
+      </fieldset>
+      <label class="check">
+        <input id="snipe-confirm" type="checkbox" required>
+        I understand this maximum is a spending limit. eBay may bid up to this amount.
+      </label>
+      <p id="snipe-error" class="error" hidden></p>
+      <div class="snipe-actions">
+        <button type="button" id="snipe-cancel" value="cancel">Cancel</button>
+        <button type="submit" id="snipe-send" class="hunt" value="ok">Arm snipe</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
